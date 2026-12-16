@@ -1,0 +1,8 @@
+flowchart LR
+  CSV[(train.csv)] --> CLEAN[Cleaning pipeline<br/>validate, features, anomaly detector]
+  CLEAN --> LOG[(excluded_records.log)]
+  CLEAN --> PROC[(trips_clean.csv)]
+  PROC --> LOAD[load_db.py]
+  LOAD --> DB[(PostgreSQL<br/>vendors, zones, trips)]
+  DB <--> API[Flask API<br/>filters, queries, top-K heap]
+  API <--> UI[Dashboard<br/>HTML, CSS, JavaScript]
