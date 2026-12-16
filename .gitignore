@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.env
+# Large data files stay local (.gitkeep keeps the folders)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
