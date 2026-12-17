@@ -16,16 +16,32 @@ Cleans the New York City taxi trip dataset, stores it in PostgreSQL and explores
    git clone https://github.com/<owner>/Urban_Mobility_Data_Explorer.git
    cd Urban_Mobility_Data_Explorer
    ```
-2. Create the database
+2. Install and start PostgreSQL. On Ubuntu/Debian:
    ```bash
-   createdb -U postgres urban_mobility
+   sudo apt update
+   sudo apt install postgresql postgresql-contrib
+   sudo systemctl enable --now postgresql
    ```
-3. Create your settings file, then put your PostgreSQL password in it
+   On Windows, install PostgreSQL from the
+   [official Windows download page](https://www.postgresql.org/download/windows/).
+3. Create the database and set a password for the `postgres` user. On Ubuntu/Debian, open the PostgreSQL prompt:
+   ```bash
+   sudo -u postgres psql
+   ```
+   At the `psql` prompt, run:
+   ```sql
+   ALTER ROLE postgres WITH PASSWORD 'choose_a_password';
+   CREATE DATABASE urban_mobility OWNER postgres;
+   \q
+   ```
+   On Windows, open **SQL Shell (psql)** and run the same SQL commands.
+4. Create your settings file and set `DATABASE_URL` to use the password you chose:
    ```bash
    cp .env.example .env        # Windows: copy .env.example .env
    ```
-4. Add the data: unzip `train.zip` so that `data/raw/train.csv` exists.
-5. Create a virtual environment and install dependencies
+   For example: `postgresql://postgres:choose_a_password@localhost:5432/urban_mobility`.
+5. Add the data: unzip `train.zip` so that `data/raw/train.csv` exists.
+6. Create a virtual environment and install dependencies
    ```bash
    cd backend
    python3 -m venv .venv
@@ -33,12 +49,14 @@ Cleans the New York City taxi trip dataset, stores it in PostgreSQL and explores
    pip install -r requirements.txt
    ```
    On Windows use `python` instead of `python3`.
-6. Clean, load and start (all from `backend/`, with the environment active)
+7. Clean, load and start (all from `backend/`, with the environment active)
    ```bash
    python -m pipeline.clean_data     # writes trips_clean.csv and the log
    python -m pipeline.load_db        # rebuilds the tables and inserts the trips
    python app.py                     # API and dashboard on http://localhost:3000
    ```
+   `load_db` creates the tables in the database, but drops and rebuilds those tables
+   each time it runs.
 
 Other commands: `python -m unittest` (tests) and `python -m pipeline.dump_sample`
 (writes `db/dump.sql` with the schema, all zones and a 1,000-trip sample).

@@ -45,3 +45,5 @@ CREATE INDEX idx_trips_hour        ON trips (pickup_hour);
 CREATE INDEX idx_trips_distance    ON trips (distance_km);
 CREATE INDEX idx_trips_duration    ON trips (trip_duration);
 CREATE INDEX idx_trips_zones       ON trips (pickup_zone_id, dropoff_zone_id);
+
+
