@@ -6,3 +6,6 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+
+# Git Auto Commit Generator learned data
+.git-auto-commit/

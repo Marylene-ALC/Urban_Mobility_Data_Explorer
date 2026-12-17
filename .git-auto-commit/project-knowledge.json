@@ -1,8 +1,18 @@
 {
   "version": 1,
   "frameworks": [],
-  "topLevelDirs": [],
-  "moduleMap": {},
+  "topLevelDirs": [
+    "backend",
+    "data",
+    "docs",
+    "frontend"
+  ],
+  "moduleMap": {
+    "backend": "project module",
+    "data": "project module",
+    "docs": "documentation",
+    "frontend": "project module"
+  },
   "dependencies": [],
-  "lastUpdated": 1797408537773
+  "lastUpdated": 1797509619383
 }
