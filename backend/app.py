@@ -1,6 +1,6 @@
 """Entry point: serves the API and the dashboard on one port.
 
-Run from backend/:  python app.py
+From backend/:  python app.py
 """
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
@@ -20,6 +20,11 @@ def index():
 @app.get("/api/meta")
 def meta():
     return jsonify(q.meta())
+
+
+@app.get("/api/filter-options")
+def filter_options():
+    return jsonify(q.filter_options())
 
 
 @app.get("/api/summary")

@@ -67,11 +67,15 @@ Other commands: `python -m unittest` (tests) and `python -m pipeline.dump_sample
 - Clickable pickup density map, busiest routes, sortable trip table with detail view
 
 ## API
-All routes accept the filter parameters in `backend/services/filters.py`.
+See [the API documentation](docs/api.md) for endpoint details, query parameters,
+response shapes, and examples. Data endpoints accept the shared filters in
+`backend/services/filters.py`; `/api/filter-options` provides database-backed
+choices for the dashboard's filter suggestions.
 
 | Route | Returns |
 |---|---|
 | `GET /api/meta` | date range and busiest pickup areas |
+| `GET /api/filter-options` | database values for filter suggestions |
 | `GET /api/summary` | totals and averages |
 | `GET /api/by-hour`, `/api/by-day-hour` | grouped metrics |
 | `GET /api/zones` | pickups per grid zone |

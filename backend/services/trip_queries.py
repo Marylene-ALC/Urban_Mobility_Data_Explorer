@@ -120,3 +120,60 @@ def meta():
         JOIN trips t ON t.pickup_zone_id = z.zone_id
         GROUP BY z.zone_id ORDER BY count(*) DESC LIMIT 40""")
     return result
+
+
+def filter_options():
+    """Return real database values for filter dropdowns and autocomplete."""
+    return run("""
+        WITH distance_choices AS (
+            SELECT percentile_disc(ARRAY[0.1, 0.25, 0.5, 0.75, 0.9]::double precision[])
+                   WITHIN GROUP (ORDER BY distance_km) AS value_array
+            FROM trips
+        ),
+        duration_choices AS (
+            SELECT percentile_disc(ARRAY[0.1, 0.25, 0.5, 0.75, 0.9]::double precision[])
+                   WITHIN GROUP (ORDER BY trip_duration) AS value_array
+            FROM trips
+        )
+        SELECT
+            COALESCE((
+                SELECT json_agg(d.pickup_date ORDER BY d.pickup_date)
+                FROM (SELECT DISTINCT pickup_datetime::date::text AS pickup_date FROM trips) d
+            ), '[]'::json) AS dates,
+            COALESCE((
+                SELECT json_agg(h.pickup_hour ORDER BY h.pickup_hour)
+                FROM (SELECT DISTINCT pickup_hour FROM trips) h
+            ), '[]'::json) AS hours,
+            COALESCE((
+                SELECT json_agg(v.value ORDER BY v.value)
+                FROM (
+                    SELECT DISTINCT sample::float8 AS value
+                    FROM distance_choices
+                    CROSS JOIN LATERAL unnest(value_array) AS samples(sample)
+                ) v
+            ), '[]'::json) AS distances_km,
+            COALESCE((
+                SELECT json_agg(v.value ORDER BY v.value)
+                FROM (
+                    SELECT DISTINCT sample::float8 / 60.0 AS value
+                    FROM duration_choices
+                    CROSS JOIN LATERAL unnest(value_array) AS samples(sample)
+                ) v
+            ), '[]'::json) AS durations_minutes,
+            COALESCE((
+                SELECT json_agg(p.passenger_count ORDER BY p.passenger_count)
+                FROM (SELECT DISTINCT passenger_count FROM trips) p
+            ), '[]'::json) AS passengers,
+            COALESCE((
+                SELECT json_agg(json_build_object('vendor_id', v.vendor_id, 'name', v.name)
+                                ORDER BY v.vendor_id)
+                FROM vendors v
+                WHERE EXISTS (SELECT 1 FROM trips t WHERE t.vendor_id = v.vendor_id)
+            ), '[]'::json) AS vendors,
+            COALESCE((
+                SELECT json_agg(json_build_object('zone_id', z.zone_id, 'label', z.label)
+                                ORDER BY z.label)
+                FROM zones z
+                WHERE EXISTS (SELECT 1 FROM trips t WHERE t.pickup_zone_id = z.zone_id)
+            ), '[]'::json) AS zones
+    """)[0]
