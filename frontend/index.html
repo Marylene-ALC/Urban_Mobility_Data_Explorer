@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Urban Mobility Data Explorer</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('umde-theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to dashboard content</a>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="sidebarToggle" class="shell-btn" type="button" aria-expanded="true" aria-controls="filterSidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="14" y2="12"></line>
+          <line x1="4" y1="18" x2="18" y2="18"></line>
+        </svg>
+        <span>Filters</span>
+        <span id="filterCountBadge" class="badge-count" hidden>0</span>
+      </button>
+
+      <div class="topbar-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <path d="M6.5 10v4a3 3 0 0 0 3 3H14"></path>
+          </svg>
+        </span>
+        <div class="brand-titles">
+          <h1>Urban Mobility Data Explorer</h1>
+          <span class="topbar-note">NYC Taxi · Straight-line distance &amp; speed estimates</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <span id="headerTripCount" class="shell-pill">Loading trips…</span>
+      <button id="headerResetBtn" class="shell-btn" type="button" hidden>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span>Reset</span>
+      </button>
+      <button id="themeToggle" class="shell-btn" type="button" aria-pressed="false" aria-label="Switch to dark mode">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <span id="themeToggleLabel">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="appShell" class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+
+    <aside id="filterSidebar" class="sidebar" aria-label="Trip filters">
+      <div class="sidebar-header">
+        <h2 class="sidebar-title">Filter trips</h2>
+        <button id="sidebarCloseBtn" class="btn btn-ghost btn-icon sidebar-close-btn" type="button" aria-label="Close filters drawer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="filters">
+        <div class="filter-body">
+          <fieldset class="filter-group">
+            <legend>Time window</legend>
+            <div class="field-grid-2">
+              <label class="field">
+                <span>From date</span>
+                <input type="date" name="startDate">
+              </label>
+              <label class="field">
+                <span>To date</span>
+                <input type="date" name="endDate">
+              </label>
+            </div>
+            <div class="field-grid-2">
+              <label class="field">
+                <span>Hour from</span>
+                <input type="number" name="hourFrom" min="0" max="23" placeholder="0">
+              </label>
+              <label class="field">
+                <span>Hour to</span>
+                <input type="number" name="hourTo" min="0" max="23" placeholder="23">
+              </label>
+            </div>
+            <div class="preset-row" role="group" aria-label="Quick hour ranges">
+              <button type="button" class="preset-btn" data-hour-from="" data-hour-to="" aria-pressed="true">All</button>
+              <button type="button" class="preset-btn" data-hour-from="0" data-hour-to="5" aria-pressed="false">0–5</button>
+              <button type="button" class="preset-btn" data-hour-from="7" data-hour-to="10" aria-pressed="false">7–10</button>
+              <button type="button" class="preset-btn" data-hour-from="11" data-hour-to="15" aria-pressed="false">11–15</button>
+              <button type="button" class="preset-btn" data-hour-from="16" data-hour-to="19" aria-pressed="false">16–19</button>
+              <button type="button" class="preset-btn" data-hour-from="20" data-hour-to="23" aria-pressed="false">20–23</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="filter-group">
+            <legend>Trip geometry</legend>
+            <div class="field-grid-2">
+              <label class="field">
+                <span>Min km</span>
+                <input type="number" name="minDistance" min="0" step="0.1" placeholder="0.1">
+              </label>
+              <label class="field">
+                <span>Max km</span>
+                <input type="number" name="maxDistance" min="0" step="0.1" placeholder="Any">
+              </label>
+            </div>
+            <div class="field-grid-2">
+              <label class="field">
+                <span>Min minutes</span>
+                <input type="number" name="minDuration" min="0" placeholder="1">
+              </label>
+              <label class="field">
+                <span>Max minutes</span>
+                <input type="number" name="maxDuration" min="0" placeholder="180">
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="filter-group">
+            <legend>Segment &amp; area</legend>
+            <div class="field-grid-2">
+              <label class="field">
+                <span>Passengers</span>
+                <select name="passengers">
+                  <option value="">Any</option>
+                  <option>1</option>
+                  <option>2</option>
+                  <option>3</option>
+                  <option>4</option>
+                  <option>5</option>
+                  <option>6</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Vendor</span>
+                <select name="vendor">
+                  <option value="">Any</option>
+                  <option value="1">Vendor 1</option>
+                  <option value="2">Vendor 2</option>
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              <span>Pickup area</span>
+              <select name="zone" id="zone">
+                <option value="">Anywhere in NYC</option>
+              </select>
+            </label>
+          </fieldset>
+
+          <fieldset class="filter-group">
+            <legend>Data quality</legend>
+            <label class="switch-row">
+              <span class="switch-copy">
+                <span class="switch-label">Hide suspicious trips</span>
+                <span class="switch-hint">Exclude speed outliers &amp; duration mismatches</span>
+              </span>
+              <span class="switch-control">
+                <input type="checkbox" name="excludeSuspicious" value="true">
+              </span>
+            </label>
+          </fieldset>
+
+          <p id="filterValidationError" class="filter-error" role="alert" hidden></p>
+        </div>
+
+        <div class="filter-actions">
+          <button id="applyBtn" class="btn btn-primary" type="submit">Apply filters</button>
+          <button class="btn" type="reset">Reset</button>
+        </div>
+      </form>
+    </aside>
+
+    <main id="main-content" class="workspace">
+      <div id="activeFilters" class="active-filters" aria-label="Active filters" hidden></div>
+      <div id="status" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+      <section class="kpi-strip" id="cards" aria-label="Filtered trip summary"></section>
+
+      <div class="viz-grid-2">
+        <section class="panel" aria-labelledby="demandHeading">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <h2 id="demandHeading">Trips by pickup hour</h2>
+              <p class="panel-subtitle">Click a bar to toggle an hour filter</p>
+            </div>
+            <div class="panel-meta">
+              <span id="demandMeta" class="meta-pill" hidden></span>
+            </div>
+          </div>
+          <div id="demand" class="chart"></div>
+          <div class="panel-foot">
+            <div class="legend-inline">
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--chart-bar)"></span>Hourly volume</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--chart-bar-peak)"></span>Peak hour</span>
+              <span class="legend-item legend-active-hour" hidden><span class="legend-swatch" style="background: var(--chart-bar-active)"></span>Selected hour</span>
+            </div>
+            <span>00h – 23h local NYC time</span>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="speedHeading">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <h2 id="speedHeading">Average speed by pickup hour (km/h)</h2>
+              <p class="panel-subtitle">Straight-line speed; click a bar to filter hour</p>
+            </div>
+            <div class="panel-meta">
+              <span id="speedMeta" class="meta-pill" hidden></span>
+            </div>
+          </div>
+          <div id="speed" class="chart"></div>
+          <div class="panel-foot">
+            <div class="legend-inline">
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--chart-bar)"></span>Mean km/h</span>
+              <span class="legend-item"><span class="legend-swatch is-dashed"></span>Filtered overall avg</span>
+              <span class="legend-item legend-active-hour" hidden><span class="legend-swatch" style="background: var(--chart-bar-active)"></span>Selected hour</span>
+            </div>
+            <span>Peak = fastest hour</span>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="heatmapHeading">
+        <div class="panel-head">
+          <div class="panel-title-group">
+            <h2 id="heatmapHeading">Traffic velocity by day &amp; hour</h2>
+            <p class="panel-subtitle">Higher color intensity indicates slower congestion; click a cell to toggle that hour</p>
+          </div>
+          <div class="panel-meta">
+            <div id="heatmapLegend" class="ramp-legend"></div>
+          </div>
+        </div>
+        <div id="heatmap" class="scroll"></div>
+      </section>
+
+      <div class="viz-grid-spatial">
+        <section class="panel" aria-labelledby="mapHeading">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <h2 id="mapHeading">Where trips start across NYC</h2>
+              <p id="mapSummary" class="panel-subtitle">Grid cells (~1.1 × 0.85 km), logarithmic pickup density</p>
+            </div>
+            <div class="panel-meta">
+              <button id="mapClearZone" class="btn btn-sm" type="button" hidden>Clear zone</button>
+              <div class="zoom-group" role="group" aria-label="Map zoom controls">
+                <button id="mapZoomOut" type="button" aria-label="Zoom out map">−</button>
+                <button id="mapZoomReset" type="button" aria-label="Reset map zoom">1×</button>
+                <button id="mapZoomIn" type="button" aria-label="Zoom in map">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="map-frame" role="region" aria-label="Interactive NYC pickup density map" aria-describedby="mapSummary">
+            <canvas id="map" width="600" height="500" aria-label="Map of NYC pickup density"></canvas>
+          </div>
+          <div class="panel-foot">
+            <span id="mapInfo" class="map-readout" aria-live="polite">Hover over a cell. Click to filter or toggle pickup area.</span>
+            <div id="mapLegend" class="ramp-legend"></div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="routesHeading">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <h2 id="routesHeading">10 busiest routes</h2>
+              <p class="panel-subtitle">Select a corridor to filter by its pickup zone</p>
+            </div>
+          </div>
+          <div class="scroll">
+            <table id="routes" class="data-table"></table>
+          </div>
+        </section>
+      </div>
+
+      <section id="tripsPanel" class="panel" aria-labelledby="tripsHeading">
+        <div class="panel-head">
+          <div class="panel-title-group">
+            <h2 id="tripsHeading">Trips</h2>
+            <p id="tripRangeInfo" class="panel-subtitle">Click any row to open full trip telemetry</p>
+          </div>
+          <div class="controls">
+            <label class="inline-control">
+              <span>Sort by</span>
+              <select id="sort">
+                <option value="time">Pickup time</option>
+                <option value="distance">Distance</option>
+                <option value="duration">Duration</option>
+                <option value="speed">Speed</option>
+              </select>
+            </label>
+            <label class="inline-control">
+              <span>Order</span>
+              <select id="order">
+                <option value="desc">High to low</option>
+                <option value="asc">Low to high</option>
+              </select>
+            </label>
+            <div class="pager">
+              <button id="prev" class="btn btn-sm" type="button">Previous</button>
+              <span id="page" class="page-label">Page 1</span>
+              <button id="next" class="btn btn-sm" type="button">Next</button>
+            </div>
+          </div>
+        </div>
+        <div class="scroll">
+          <table id="trips" class="data-table"></table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="chartTooltip" class="chart-tooltip" role="tooltip" hidden></div>
+
+  <dialog id="detail" aria-labelledby="detailTitle">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div>
+          <h2 id="detailTitle">Trip detail</h2>
+          <div id="detailSub" class="dialog-sub"></div>
+        </div>
+        <div class="panel-meta">
+          <div id="detailBadges" class="badge-list"></div>
+          <form method="dialog">
+            <button class="btn btn-ghost btn-icon" aria-label="Close trip detail">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+      <div class="dialog-body">
+        <div id="detailHighlights" class="detail-highlights"></div>
+        <dl id="detailBody" class="detail-dl"></dl>
+      </div>
+      <div class="dialog-footer">
+        <button id="detailFilterZone" class="btn" type="button" hidden>Filter by pickup zone</button>
+        <form method="dialog">
+          <button class="btn btn-primary">Close</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="js/api.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
